@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rewriter Mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;600&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --desk:#c9ccd1; --win:#e9e9e9; --chrome:#dcdcdc; --line:#bdbdbd; --panel:#f4f4f4;
+  --edit:#ffffff; --text:#1f1f1f; --muted:#6b6b6b; --sel:#cfe0f7; --selStrong:#3a7bd5;
+  --accent:#2f6fd0; --ok:#2e8b3a; --err:#c6362e; --errBg:#fdecea; --warnBg:#fff6dd;
+  --add:#e3f6e3; --del:#fbe4e4; --kw:#7a3fb0; --var:#0d5ea8; --pat:#b35900; --lit:#2e7d32;
+  --note:#fffbe6; --noteLine:#e6d27a;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --desk:#1d1f22; --win:#2b2d30; --chrome:#35373b; --line:#4a4d52; --panel:#303236;
+    --edit:#1e1f22; --text:#e3e3e3; --muted:#9a9ea5; --sel:#2f4a70; --selStrong:#5b9bf0;
+    --accent:#5b9bf0; --ok:#5cc46a; --err:#ff6b61; --errBg:#4a2523; --warnBg:#463c1e;
+    --add:#203a24; --del:#452325; --kw:#c79bf2; --var:#7fb6f2; --pat:#f0a35c; --lit:#86d18a;
+    --note:#3a361f; --noteLine:#6d6334;
+  }
+}
+:root[data-theme="dark"]{
+  --desk:#1d1f22; --win:#2b2d30; --chrome:#35373b; --line:#4a4d52; --panel:#303236;
+  --edit:#1e1f22; --text:#e3e3e3; --muted:#9a9ea5; --sel:#2f4a70; --selStrong:#5b9bf0;
+  --accent:#5b9bf0; --ok:#5cc46a; --err:#ff6b61; --errBg:#4a2523; --warnBg:#463c1e;
+  --add:#203a24; --del:#452325; --kw:#c79bf2; --var:#7fb6f2; --pat:#f0a35c; --lit:#86d18a;
+  --note:#3a361f; --noteLine:#6d6334;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--desk);color:var(--text);font:13px/1.35 "Source Sans 3",system-ui,sans-serif;padding:24px 16px 48px}
+.wrap{max-width:1040px;margin:0 auto}
+h1{font-size:20px;margin:0 0 4px}
+.lede{color:var(--muted);margin:0 0 16px;max-width:760px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;align-items:center}
+.controls span{color:var(--muted);margin-right:4px}
+.chip{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:14px;padding:3px 10px;font:inherit;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+code,.mono{font-family:"Source Code Pro",ui-monospace,monospace;font-size:12px}
+
+/* window */
+.window{background:var(--win);border:1px solid var(--line);border-radius:6px;box-shadow:0 10px 30px rgba(0,0,0,.25);overflow:hidden;display:flex;flex-direction:column;height:640px}
+.titlebar{display:flex;align-items:center;height:26px;background:var(--chrome);border-bottom:1px solid var(--line);padding:0 8px;position:relative}
+.titlebar .dots{display:flex;gap:8px;color:var(--muted);font-size:12px}
+.titlebar .title{position:absolute;left:0;right:0;text-align:center;font-weight:600;pointer-events:none}
+.titlebar .menu{margin-left:auto;color:var(--muted)}
+
+/* toolbar */
+.toolbar{display:flex;align-items:center;gap:2px;padding:4px 6px;border-bottom:1px solid var(--line);background:var(--win);flex-wrap:wrap;position:relative}
+.tb{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:58px;padding:3px 6px;border:1px solid transparent;border-radius:4px;background:none;color:var(--text);font:inherit;font-size:12px;cursor:pointer;position:relative}
+.tb:hover:not(:disabled){background:var(--panel);border-color:var(--line)}
+.tb:disabled{opacity:.4;cursor:not-allowed}
+.tb .ic{font-size:15px;line-height:16px;height:17px}
+.tb .tip{display:none;position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:4px;background:#333;color:#fff;padding:2px 6px;border-radius:3px;white-space:nowrap;font-size:11px;z-index:5}
+.tb:hover .tip{display:block}
+.sep{width:1px;align-self:stretch;background:var(--line);margin:2px 6px}
+.dd{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--edit);border-radius:4px;padding:3px 8px;font:inherit;color:var(--text);cursor:pointer}
+.dd small{color:var(--muted)}
+.lbl{color:var(--muted);font-size:12px;margin-right:4px}
+.pop{display:none;position:absolute;top:100%;z-index:10;background:var(--edit);border:1px solid var(--line);border-radius:4px;box-shadow:0 6px 18px rgba(0,0,0,.25);padding:6px}
+.pop.open{display:block}
+.pop .row{padding:4px 8px;border-radius:3px;cursor:pointer;display:flex;gap:10px}
+.pop .row:hover{background:var(--sel)}
+.pop .hint{color:var(--muted);font-size:11px;padding:4px 8px 2px}
+.pop input{width:100%;font:inherit;padding:3px 6px;border:1px solid var(--line);border-radius:3px;background:var(--edit);color:var(--text);margin-bottom:4px}
+.pop table{border-collapse:collapse;width:100%}
+.pop td,.pop th{padding:3px 8px;text-align:left;font-size:12px;border-bottom:1px solid var(--line)}
+.pop th{color:var(--muted);font-weight:600}
+.pop tbody tr{cursor:pointer}
+.pop tbody tr:hover{background:var(--sel)}
+
+/* body */
+.body{flex:1;display:flex;min-height:0}
+.left{width:40%;display:flex;flex-direction:column;border-right:1px solid var(--line);min-width:0}
+.right{flex:1;display:flex;flex-direction:column;min-width:0}
+.splitter{height:5px;background:var(--chrome);border-top:1px solid var(--line);border-bottom:1px solid var(--line);cursor:row-resize}
+.modebar{display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid var(--line)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{border:0;background:var(--edit);color:var(--text);padding:3px 12px;font:inherit;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.modebar .what{color:var(--muted);font-size:12px}
+.pane{display:flex;flex-direction:column;flex:1;min-height:0}
+.pane > .cap{padding:3px 8px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between}
+.editor{flex:1;background:var(--edit);margin:0 4px 4px;border:1px solid var(--line);padding:6px 8px;font-family:"Source Code Pro",monospace;font-size:12.5px;white-space:pre;overflow:auto;min-height:0}
+.editor.bad{border-color:var(--err)}
+.squig{text-decoration:underline wavy var(--err);text-underline-offset:3px}
+.pat{color:var(--pat)} .kw{color:var(--kw)} .v{color:var(--var)} .lit{color:var(--lit)}
+.msg{margin:0 4px 4px;padding:5px 8px;border-radius:3px;font-size:12px;display:none;align-items:center;gap:8px;flex-wrap:wrap}
+.msg.show{display:flex}
+.msg.err{background:var(--errBg);color:var(--err)}
+.msg button{font:inherit;font-size:12px;border:1px solid var(--line);background:var(--edit);color:var(--text);border-radius:3px;padding:1px 8px;cursor:pointer}
+.okline{color:var(--ok);font-size:12px}
+
+/* tabs */
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--line);padding:4px 6px 0;background:var(--win)}
+.tab{border:1px solid transparent;border-bottom:0;background:none;color:var(--text);font:inherit;padding:4px 14px;cursor:pointer;border-radius:4px 4px 0 0;margin-bottom:-1px}
+.tab[aria-selected="true"]{background:var(--panel);border-color:var(--line)}
+.tab .badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:5px;border-radius:9px;background:var(--chrome);font-size:11px;text-align:center}
+.tabpanel{display:none;flex:1;min-height:0;background:var(--panel);flex-direction:column}
+.tabpanel.on{display:flex}
+.hsplit{display:flex;flex:1;min-height:0}
+.hsplit > *{min-width:0}
+.list{background:var(--edit);border:1px solid var(--line);margin:4px;overflow:auto;flex:1}
+.list .head{display:flex;background:var(--chrome);font-size:12px;color:var(--muted);border-bottom:1px solid var(--line)}
+.list .head div,.list .r div{padding:3px 8px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list .r{display:flex;cursor:pointer;font-family:"Source Code Pro",monospace;font-size:12px}
+.list .r:hover{background:var(--sel)}
+.list .r.sel{background:var(--selStrong);color:#fff}
+.list .r.sel .pat{color:#ffe0bf}
+.capline{padding:4px 8px 0;font-size:12px;color:var(--muted)}
+.hl{background:#ffe58a;color:#000;border-radius:2px}
+.tree{background:var(--edit);border:1px solid var(--line);margin:4px;overflow:auto;width:40%;font-size:12.5px}
+.tree .n{padding:2px 6px;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.tree .n:hover{background:var(--sel)}
+.tree .n.sel{background:var(--selStrong);color:#fff}
+.tree .n .c{margin-left:auto;color:var(--muted);font-size:11px}
+.tree .n.sel .c{color:#e8eefc}
+.tree .d1{padding-left:20px}.tree .d2{padding-left:36px}
+.tree input{margin:0}
+.code{flex:1;background:var(--edit);border:1px solid var(--line);margin:4px;padding:6px 8px;font-family:"Source Code Pro",monospace;font-size:12px;white-space:pre;overflow:auto}
+.actionbar{display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.actionbar .sum{font-weight:600}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;cursor:pointer;padding:0}
+.primary{margin-left:auto;background:var(--accent);color:#fff;border:1px solid var(--accent);border-radius:4px;padding:4px 12px;font:inherit;font-weight:600;cursor:pointer}
+.diff{flex:1;display:flex;margin:4px;border:1px solid var(--line);background:var(--edit);min-height:0}
+.diff > div{flex:1;overflow:auto;font-family:"Source Code Pro",monospace;font-size:12px;white-space:pre;padding:4px 0}
+.diff > div + div{border-left:1px solid var(--line)}
+.diff .dh{padding:0 8px 4px;color:var(--muted);font-family:"Source Sans 3",sans-serif;font-size:11px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.diff .l{padding:0 8px}
+.diff .rm{background:var(--del)} .diff .ad{background:var(--add)}
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted);gap:6px;text-align:center;padding:20px}
+.empty .big{font-size:28px;opacity:.6}
+.applied{display:none;margin:8px;padding:8px 10px;border:1px solid var(--line);background:var(--edit);border-radius:4px;align-items:center;gap:10px}
+.applied.show{display:flex}
+.radios{display:inline-flex;gap:12px}
+.radios label{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+body.v-today .ideal-only{display:none!important}
+body.v-ideal .today-only{display:none!important}
+body.v-today .primary{background:var(--edit);color:var(--text);border-color:var(--line);font-weight:400}
+body.v-today .linkbtn{text-decoration:underline}
+.statusbar{display:flex;gap:14px;align-items:center;height:24px;padding:0 8px;border-top:1px solid var(--line);background:var(--chrome);font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden}
+.statusbar .cheat code{color:var(--pat)}
+.progress{display:none;align-items:center;gap:6px;margin-left:auto}
+.progress.show{display:flex}
+.bar{width:120px;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;width:45%;background:var(--accent)}
+.notes{margin-top:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.note{background:var(--note);border:1px solid var(--noteLine);border-radius:6px;padding:10px 12px}
+.note h3{margin:0 0 6px;font-size:14px}
+.note ul{margin:0;padding-left:18px}
+.note li{margin:2px 0}
+@media (max-width:760px){
+  .window{height:auto}
+  .body{flex-direction:column}
+  .left{width:100%;border-right:0;border-bottom:1px solid var(--line);height:360px}
+  .right{height:460px}
+  .tree{width:45%}
+  .tb{min-width:48px}
+  .statusbar .cheat{display:none}
+}
+</style>
+</head>
+<body class="v-today">
+<div class="wrap">
+  <h1>Rewriter — single-window redesign</h1>
+  <p class="lede">A mockup of the window that replaces the Rule Editor, Expression Finder and Match Tool. Click the tabs, the Expression/Method switch, the scope dropdown and Load rule. The chips below switch between the states we agreed on.</p>
+
+  <div class="controls">
+    <span>View:</span>
+    <button class="chip view" data-view="today" aria-pressed="true">Spec today</button>
+    <button class="chip view" data-view="ideal" aria-pressed="false">Ideal (after Spec improvements)</button>
+  </div>
+  <div class="controls">
+    <span>State:</span>
+    <button class="chip" data-state="ok" aria-pressed="true">Rule parses</button>
+    <button class="chip" data-state="err" aria-pressed="false">Wrong mode (parse error)</button>
+    <button class="chip" data-state="busy" aria-pressed="false">Transform running</button>
+    <button class="chip" data-state="applied" aria-pressed="false">After Apply</button>
+    <button class="chip" data-state="empty" aria-pressed="false">First open</button>
+  </div>
+
+  <div class="window" id="win">
+    <div class="titlebar"><div class="dots">✕ &nbsp;– &nbsp;☐</div><div class="title">Rewriter</div><div class="menu">▾</div></div>
+
+    <div class="toolbar">
+      <button class="tb run" data-go="match"><span class="ic" style="color:var(--ok)">▶</span>Match<span class="tip">Match the rule against the test code (⌘↵)</span></button>
+      <button class="tb run" data-go="occ"><span class="ic">🔍</span>Find<span class="tip">Find occurrences in scope (⌘F)</span></button>
+      <button class="tb run" data-go="chg"><span class="ic">⇄</span>Transform<span class="tip">Preview the changes in scope (⌘T)</span></button>
+      <div class="sep"></div>
+      <div style="position:relative">
+        <button class="tb" id="scopeBtn"><span class="ic">▣</span><span>Scope: <span id="scopeLbl">Whole image</span> ▾</span><span class="tip">Scope for Find and Transform</span></button>
+        <div class="pop" id="scopePop" style="left:0;min-width:250px">
+          <div class="row" data-scope="Whole image">▣ Whole image</div>
+          <div class="row" data-scope="2 packages, 14 classes">📦 Packages &amp; classes…</div>
+          <div class="hint">A menu button (<code>SpToolbarMenuButtonPresenter</code>). “Packages &amp; classes…” opens the Rewriter’s own <code>StRewriterScopeSelectorPresenter</code> dialog; its selection becomes the label. Unifying with the shared refactoring scopes (<code>ScopesManager</code>) is phase 3.</div>
+        </div>
+      </div>
+      <div class="sep"></div>
+      <div style="position:relative">
+        <button class="tb" id="loadBtn"><span class="ic">📂</span>Load rule ▾<span class="tip">Load an example rule into this window</span></button>
+        <div class="pop" id="loadPop" style="left:0;width:min(520px,80vw)">
+          <input placeholder="Filter…" aria-label="Filter rules">
+          <table>
+            <thead><tr><th>Rule</th><th>Search for</th><th>Replace with</th></tr></thead>
+            <tbody>
+              <tr><td>Flat collect</td><td class="mono">(`@r collect: `@a) flattened</td><td class="mono">`@r flatCollect: `@a</td></tr>
+              <tr><td>ifNil</td><td class="mono">`@x isNil ifTrue: `@b</td><td class="mono">`@x ifNil: `@b</td></tr>
+              <tr><td>Not empty</td><td class="mono">`@c isEmpty not</td><td class="mono">`@c isNotEmpty</td></tr>
+            </tbody>
+          </table>
+          <div class="hint">Clicking a row loads it into the rule pane. No new windows.</div>
+        </div>
+      </div>
+      <div class="sep"></div>
+      <button class="tb"><span class="ic">?</span>Help<span class="tip">Pattern syntax help (opens in its own window)</span></button>
+    </div>
+
+    <div class="body">
+      <!-- RULE PANE -->
+      <div class="left">
+        <div class="modebar">
+          <div class="seg ideal-only" role="group" aria-label="Pattern kind">
+            <button id="mExpr" aria-pressed="true">Expression</button>
+            <button id="mMeth" aria-pressed="false">Method</button>
+          </div>
+          <span class="radios today-only" role="radiogroup" aria-label="Pattern kind">
+            <label><input type="radio" name="mode" id="rExpr" checked> Expression</label>
+            <label><input type="radio" name="mode" id="rMeth"> Method</label>
+          </span>
+          <span class="what" id="modeWhat">Parsed with <code>parseExpression:</code></span>
+        </div>
+        <div class="pane" style="flex:1.1">
+          <div class="cap"><span>Search for</span><span class="okline" id="lhsOk">✓ parses</span></div>
+          <div class="editor" id="lhs"><span class="kw">(</span><span class="pat">`@receiver</span> collect: <span class="pat">`@arg</span><span class="kw">)</span> flattened</div>
+          <div class="msg err" id="lhsErr">✕ Not a valid expression pattern: “selector expected” at 1:9. This parses as a <b>method</b> pattern. <button id="switchBtn">Switch to Method</button></div>
+        </div>
+        <div class="splitter" title="drag"></div>
+        <div class="pane">
+          <div class="cap"><span>Replace with</span><span class="okline">✓ parses</span></div>
+          <div class="editor" id="rhs"><span class="pat">`@receiver</span> flatCollect: <span class="pat">`@arg</span></div>
+        </div>
+      </div>
+
+      <!-- RESULT TABS -->
+      <div class="right">
+        <div class="tabs" role="tablist">
+          <button class="tab" role="tab" data-tab="match" aria-selected="true">Match <span class="badge" id="bMatch">2</span></button>
+          <button class="tab" role="tab" data-tab="occ" aria-selected="false">Occurrences <span class="badge" id="bOcc">14</span></button>
+          <button class="tab" role="tab" data-tab="chg" aria-selected="false">Changes <span class="badge" id="bChg">9</span></button>
+        </div>
+
+        <!-- MATCH -->
+        <div class="tabpanel on" id="t-match">
+          <div class="filled" style="display:flex;flex-direction:column;flex:1;min-height:0">
+            <div class="capline">Test code</div>
+            <div class="code" style="flex:1"><span class="hl">(<span class="v">RBBrowserEnvironment</span> default packages collect: <span class="lit">#classes</span>) flattened</span>.
+(<span class="v">aList</span> collect: [ :e | e children ]) flattened</div>
+            <div class="hsplit" style="flex:1.1">
+              <div class="list" style="flex:1">
+                <div class="head"><div>Matches</div></div>
+                <div class="r sel"><div>(RBBrowserEnvironment default packages collect: #classes) flattened</div></div>
+                <div class="r"><div>(aList collect: [ :e | e children ]) flattened</div></div>
+              </div>
+              <div class="list" style="flex:1">
+                <div class="head"><div>Pattern</div><div>Binding</div></div>
+                <div class="r"><div class="pat">`@receiver</div><div>RBBrowserEnvironment default packages</div></div>
+                <div class="r"><div class="pat">`@arg</div><div>#classes</div></div>
+              </div>
+            </div>
+            <div class="capline">Rewritten test code (preview)</div>
+            <div class="code" style="flex:.55"><span class="v">RBBrowserEnvironment</span> default packages flatCollect: <span class="lit">#classes</span>.
+<span class="v">aList</span> flatCollect: [ :e | e children ]</div>
+          </div>
+          <div class="empty" style="display:none"><div class="big">▶</div><div>Type some Pharo code here and press <b>Match</b> (⌘↵)<br>to see what the rule matches and binds.</div></div>
+        </div>
+
+        <!-- OCCURRENCES -->
+        <div class="tabpanel" id="t-occ">
+          <div class="filled" style="display:flex;flex-direction:column;flex:1;min-height:0">
+            <div class="actionbar"><span class="sum">14 occurrences in 11 methods</span><span style="color:var(--muted)">· scope: <span class="scopeEcho">Whole image</span></span></div>
+            <div class="hsplit" style="flex:1">
+              <div class="tree">
+                <div class="n">▾ 📦 Refactoring-Core <span class="c">6</span></div>
+                <div class="n d1">▾ RBBrowserEnvironment <span class="c">2</span></div>
+                <div class="n d2 sel">allClassesDo: <span class="c">1</span></div>
+                <div class="n d2">classNames <span class="c">1</span></div>
+                <div class="n d1">▸ RBNamespace <span class="c">4</span></div>
+                <div class="n">▸ 📦 Spec2-Core <span class="c">5</span></div>
+                <div class="n">▸ 📦 System-Support <span class="c">3</span></div>
+              </div>
+              <div class="code"><b>RBBrowserEnvironment &gt;&gt; allClassesDo: aBlock</b>
+
+	| classes |
+	classes := <span class="hl">(self packages collect: [ :p | p definedClasses ]) flattened</span>.
+	classes do: aBlock</div>
+            </div>
+            <div class="capline" style="padding-bottom:4px">Read-only preview, match highlighted · double-click a method to open it in the System Browser</div>
+          </div>
+          <div class="empty" style="display:none"><div class="big">🔍</div><div>Press <b>Find</b> (⌘F) to search the scope<br>for this pattern.</div></div>
+        </div>
+
+        <!-- CHANGES -->
+        <div class="tabpanel" id="t-chg">
+          <div class="filled" style="display:flex;flex-direction:column;flex:1;min-height:0">
+            <div class="actionbar">
+              <span class="sum">9 changes in 9 methods</span>
+              <button class="linkbtn">Select all</button><span style="color:var(--muted)">/</span><button class="linkbtn">none</button>
+              <button class="primary" id="applyBtn">✓ Apply selected (8)</button>
+            </div>
+            <div class="hsplit" style="flex:1">
+              <div class="tree">
+                <div class="n"><input type="checkbox" checked aria-label="RBBrowserEnvironment"> ▾ RBBrowserEnvironment <span class="c">2</span></div>
+                <div class="n d1 sel"><input type="checkbox" checked aria-label="allClassesDo:"> allClassesDo:</div>
+                <div class="n d1"><input type="checkbox" checked aria-label="classNames"> classNames</div>
+                <div class="n"><input type="checkbox" id="partial" aria-label="RBNamespace"> ▾ RBNamespace <span class="c">1 of 2</span></div>
+                <div class="n d1"><input type="checkbox" checked aria-label="allImplementorsOf:"> allImplementorsOf:</div>
+                <div class="n d1"><input type="checkbox" aria-label="whichCategoryIncludes:"> whichCategoryIncludes:</div>
+                <div class="n"><input type="checkbox" checked aria-label="SpTreeTablePresenter"> ▸ SpTreeTablePresenter <span class="c">3</span></div>
+                <div class="n"><input type="checkbox" checked aria-label="SystemNavigation"> ▸ SystemNavigation <span class="c">2</span></div>
+              </div>
+              <div class="diff">
+                <div><div class="dh">Current</div><div class="l">allClassesDo: aBlock</div><div class="l"> </div><div class="l">	| classes |</div><div class="l rm">	classes := (self packages collect: [ :p |</div><div class="l rm">		p definedClasses ]) flattened.</div><div class="l">	classes do: aBlock</div></div>
+                <div><div class="dh">After rewrite</div><div class="l">allClassesDo: aBlock</div><div class="l"> </div><div class="l">	| classes |</div><div class="l ad">	classes := self packages flatCollect: [ :p |</div><div class="l ad">		p definedClasses ].</div><div class="l">	classes do: aBlock</div></div>
+              </div>
+            </div>
+            <div class="capline" style="padding-bottom:4px">Checking a class checks its methods · Apply uses the checked methods · diff follows the selection</div>
+          </div>
+          <div class="applied" id="appliedBox">✓ <b>Applied 8 changes.</b> <span style="color:var(--muted)">The rule is kept so you can run it again.</span> <button class="primary" style="margin-left:auto;background:var(--edit);color:var(--text);border-color:var(--line)">↶ Undo</button></div>
+          <div class="empty" style="display:none"><div class="big">⇄</div><div>Press <b>Transform</b> (⌘T) to preview the changes in the scope.<br>Nothing changes until you press <b>Apply</b>.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="statusbar">
+      <span class="cheat"><code>`x</code> var · <code>`@x</code> list · <code>``x</code> recurse · <code>`.x</code> statement · <code>`#x</code> literal</span>
+      <span class="progress" id="prog">Computing changes in Whole image… <span class="bar"><i></i></span> <button class="linkbtn">Cancel</button></span>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div class="note"><h3>Toolbar</h3><ul>
+      <li>Built like the Playground: <code>newToolbar</code>, the <code>stToolbar</code> style, filled from a class-side command list sorted by <code>#order</code>.</li>
+      <li>Match / Find / Transform are disabled while the rule doesn’t parse.</li>
+      <li>Scope is a menu button (Whole image / Packages &amp; classes…), used by both Find and Transform. For now it keeps the Rewriter’s own <code>StRewriterScopeSelectorPresenter</code>; phase 3 unifies it with the refactoring scopes.</li>
+      <li>Load rule is a <code>SpToolbarPopoverButtonPresenter</code> whose content is the existing <code>StRewriterRulesTableSelectorPresenter</code>. Clicking a row loads the rule, then calls <code>dismiss</code>.</li>
+      <li>Save rule is left out until there’s a real backend.</li>
+    </ul></div>
+    <div class="note"><h3>Rule pane</h3><ul>
+      <li>One shared rule (search pattern, replacement, mode) that every tab reads.</li>
+      <li><b>Expression / Method</b> replaces the checkbox: radio buttons today, a segmented switch in the ideal version. Both editors are parsed as you type.</li>
+      <li>The error underline can use <code>addTextSegmentDecoration:</code> (NewTools-SpTextPresenterDecorators).</li>
+      <li>On error: red underline and a message. If the other mode parses, it offers a <i>switch</i> button but never switches on its own.</li>
+      <li>Syntax highlighting is on for patterns.</li>
+    </ul></div>
+    <div class="note"><h3>Changes tab (shared <code>StChangesBrowserPresenter</code>)</h3><ul>
+      <li><b>Phase 1</b> only embeds it, with a Rewriter-side action bar. The items below are the <b>phase 2</b> redesign.</li>
+      <li>Can be embedded as well as opened as a dialog. Iceberg gets the same fixes.</li>
+      <li>Checkboxes cascade and Apply uses the checked methods (today only roots count). <b>Select all / none</b> are two <code>SpLinkPresenter</code>s with <code>action:</code> blocks.</li>
+      <li>Partly checked class: in Spec today the box is unchecked and the row says “1 of 2”. In the ideal version it is tri-state.</li>
+      <li>Side-by-side diff follows the selection. After Apply: “Applied k changes · Undo”.</li>
+      <li>The “1–2 minutes” pop-up is gone: progress and Cancel are in the status bar.</li>
+    </ul></div>
+    <div class="note"><h3>What goes away</h3><ul>
+      <li>The Expression Finder, Match Tool, Rule Loader and Occurrences windows, and the 3 separate world-menu entries (now one entry: <b>Rewriter</b>, under Browsing).</li>
+      <li>The cheat-sheet column and its duplicated “More help” buttons (now a status-bar hint and a Help button).</li>
+      <li>Copying the rule text between windows to pass it along.</li>
+    </ul></div>
+    <div class="note"><h3>Spec improvements for the ideal version</h3><ul>
+      <li><b>Segmented control</b> (exclusive toggle group): no such presenter in Spec2 today.</li>
+      <li><b>Tri-state checkbox</b>, also as a checkbox column in tree tables, so a class can show “some methods checked”.</li>
+      <li><b>Primary/accent button style</b> for “Apply selected”, if the theme doesn’t have one.</li>
+    </ul></div>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+function showTab(id){
+  $$('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.tab === id));
+  $$('.tabpanel').forEach(p => p.classList.toggle('on', p.id === 't-' + id));
+}
+$$('.tab').forEach(t => t.onclick = () => showTab(t.dataset.tab));
+$$('.tb.run').forEach(b => b.onclick = () => showTab(b.dataset.go));
+
+function setView(v){
+  document.body.className = 'v-' + v;
+  $$('.chip.view').forEach(c => c.setAttribute('aria-pressed', c.dataset.view === v));
+  $('#partial').indeterminate = v === 'ideal';
+}
+$$('.chip.view').forEach(c => c.onclick = () => setView(c.dataset.view));
+$('#rExpr').onchange = () => setMode(false);
+$('#rMeth').onchange = () => { setMode(true); if (state === 'err') setState('ok', true); };
+function setMode(method){
+  $('#mExpr').setAttribute('aria-pressed', !method);
+  $('#mMeth').setAttribute('aria-pressed', method);
+  $('#rExpr').checked = !method; $('#rMeth').checked = method;
+  $('#modeWhat').innerHTML = 'Parsed with <code>' + (method ? 'parseMethod:' : 'parseExpression:') + '</code>';
+}
+$('#mExpr').onclick = () => setMode(false);
+$('#mMeth').onclick = () => { setMode(true); if (state === 'err') setState('ok', true); };
+$('#switchBtn').onclick = () => { setMode(true); setState('ok', true); };
+
+function toggle(pop, btn){ btn.onclick = e => { e.stopPropagation(); $$('.pop').forEach(p => p !== pop && p.classList.remove('open')); pop.classList.toggle('open'); }; }
+toggle($('#scopePop'), $('#scopeBtn'));
+toggle($('#loadPop'), $('#loadBtn'));
+document.addEventListener('click', e => { if (!e.target.closest('.pop')) $$('.pop').forEach(p => p.classList.remove('open')); });
+$$('#scopePop .row[data-scope]').forEach(r => r.onclick = () => {
+  $('#scopeLbl').textContent = r.dataset.scope;
+  $$('.scopeEcho').forEach(s => s.textContent = r.dataset.scope);
+  $('#scopePop').classList.remove('open');
+});
+$$('#loadPop tbody tr').forEach(r => r.onclick = () => {
+  const [, l, rr] = r.children;
+  $('#lhs').textContent = l.textContent; $('#rhs').textContent = rr.textContent;
+  $('#loadPop').classList.remove('open');
+});
+
+let state = 'ok';
+const lhsGood = $('#lhs').innerHTML;
+function setState(s, keepMode){
+  state = s;
+  $$('.chip[data-state]').forEach(c => c.setAttribute('aria-pressed', c.dataset.state === s));
+  const err = s === 'err';
+  if (err) {
+    setMode(false);
+    $('#lhs').innerHTML = '<span class="squig"><span class="pat">`method:</span> <span class="pat">`arg</span></span>\n\t^ <span class="pat">`arg</span> isNil';
+  } else if (!keepMode) { $('#lhs').innerHTML = lhsGood; setMode(false); }
+  else if ($('#lhs').querySelector('.squig')) $('#lhs').querySelector('.squig').classList.remove('squig');
+  $('#lhs').classList.toggle('bad', err);
+  $('#lhsErr').classList.toggle('show', err);
+  $('#lhsOk').innerHTML = err ? '<span style="color:var(--err)">✕ does not parse</span>' : '✓ parses';
+  $$('.tb.run').forEach(b => b.disabled = err);
+  $('#prog').classList.toggle('show', s === 'busy');
+  const empty = s === 'empty';
+  $$('.tabpanel').forEach(p => {
+    p.querySelector('.filled').style.display = empty ? 'none' : 'flex';
+    p.querySelector('.empty').style.display = empty ? 'flex' : 'none';
+  });
+  ['#bMatch','#bOcc','#bChg'].forEach(b => $(b).style.display = empty ? 'none' : '');
+  const applied = s === 'applied';
+  $('#appliedBox').classList.toggle('show', applied);
+  if (applied) { $('#t-chg .filled').style.display = 'none'; $('#bChg').style.display = 'none'; showTab('chg'); }
+  if (s === 'busy') showTab('chg');
+}
+$$('.chip[data-state]').forEach(c => c.onclick = () => setState(c.dataset.state));
+$('#applyBtn').onclick = () => setState('applied');
+</script>
+</body>
+</html>
