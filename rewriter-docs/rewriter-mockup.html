@@ -189,7 +189,7 @@ body.v-today .linkbtn{text-decoration:underline}
 
     <div class="toolbar">
       <button class="tb run" data-go="match"><span class="ic" style="color:var(--ok)">▶</span>Match<span class="tip">Match the rule against the test code (⌘↵)</span></button>
-      <button class="tb run" data-go="occ"><span class="ic">🔍</span>Find<span class="tip">Find occurrences in scope (⌘F)</span></button>
+      <button class="tb run" data-go="occ"><span class="ic">🔍</span>Find<span class="tip">Find occurrences in scope (shortcut to choose)</span></button>
       <button class="tb run" data-go="chg"><span class="ic">⇄</span>Transform<span class="tip">Preview the changes in scope (⌘T)</span></button>
       <div class="sep"></div>
       <div style="position:relative">
@@ -301,7 +301,7 @@ body.v-today .linkbtn{text-decoration:underline}
             </div>
             <div class="capline" style="padding-bottom:4px">Read-only preview, match highlighted · double-click a method to open it in the System Browser</div>
           </div>
-          <div class="empty" style="display:none"><div class="big">🔍</div><div>Press <b>Find</b> (⌘F) to search the scope<br>for this pattern.</div></div>
+          <div class="empty" style="display:none"><div class="big">🔍</div><div>Press <b>Find</b> to search the scope<br>for this pattern.</div></div>
         </div>
 
         <!-- CHANGES -->
@@ -358,12 +358,10 @@ body.v-today .linkbtn{text-decoration:underline}
       <li>Syntax highlighting is on for patterns.</li>
     </ul></div>
     <div class="note"><h3>Changes tab (shared <code>StChangesBrowserPresenter</code>)</h3><ul>
-      <li><b>Phase 1</b> only embeds it, with a Rewriter-side action bar. The items below are the <b>phase 2</b> redesign.</li>
-      <li>Can be embedded as well as opened as a dialog. Iceberg gets the same fixes.</li>
-      <li>Checkboxes cascade and Apply uses the checked methods (today only roots count). <b>Select all / none</b> are two <code>SpLinkPresenter</code>s with <code>action:</code> blocks.</li>
+      <li><b>Phase 1</b> embeds it under a Rewriter-side action bar: “N changes in M methods”, <b>Select all / none</b> as two <code>SpLinkPresenter</code>s with <code>action:</code> blocks, “Apply selected (k)”, then “Applied k changes · Undo”.</li>
+      <li>Phase 1 also drops the “1–2 minutes” pop-up: progress and Cancel are in the status bar.</li>
+      <li><b>Phase 2</b> (redesign of the shared presenter; Iceberg gets the same fixes): the action bar moves into it, changes are grouped by class (today they are a flat list of methods), checkboxes cascade, Apply uses the checked methods (today only roots count), and the side-by-side diff follows the selection.</li>
       <li>Partly checked class: in Spec today the box is unchecked and the row says “1 of 2”. In the ideal version it is tri-state.</li>
-      <li>Side-by-side diff follows the selection. After Apply: “Applied k changes · Undo”.</li>
-      <li>The “1–2 minutes” pop-up is gone: progress and Cancel are in the status bar.</li>
     </ul></div>
     <div class="note"><h3>What goes away</h3><ul>
       <li>The Expression Finder, Match Tool, Rule Loader and Occurrences windows, and the 3 separate world-menu entries (now one entry: <b>Rewriter</b>, under Browsing).</li>

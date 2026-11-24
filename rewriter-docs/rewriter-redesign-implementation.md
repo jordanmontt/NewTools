@@ -1,8 +1,12 @@
 # Rewriter redesign — implementation guide
 
-How to turn the three Rewriter windows (Rewrite Rule Editor, Expression Finder, Match Tool) into one **Rewriter** window. The design is in [`../rewriter-mockup.html`](../rewriter-mockup.html): open it in a browser and use the **Spec today** view, which is what Spec in this image can build. The **Ideal** view needs Spec improvements (listed at the end).
+How to turn the three Rewriter windows (Rewrite Rule Editor, Expression Finder, Match Tool) into one **Rewriter** window. The design is in [`rewriter-mockup.html`](rewriter-mockup.html), next to this file: open it in a browser and use the **Spec today** view, which is what Spec in this image can build. The **Ideal** view needs Spec improvements (listed at the end).
 
-Everything below was checked in the Pharo 15 image through MCP. Class and selector names are real; where something still needs a quick test, it says so.
+Everything below was checked in the Pharo 15 image through MCP (last on 2026-11-24, when the 45 existing Rewriter tests all passed). Class and selector names are real. The only items left open are the Find shortcut and whether `SpDiffPresenter` shows side by side (phase 2).
+
+The step-by-step order for building it with an agent is in [`rewriter-agent-plan.md`](rewriter-agent-plan.md).
+
+This folder is temporary and is deleted once the work is done: **the tests are the documentation**. Each behaviour described here should end up in a test (see [Tests](#tests)).
 
 ## Phases
 
@@ -66,6 +70,8 @@ ast isFaulty ifTrue: [
 	notice messageText. notice position ]
 ```
 
+(`isFaulty` and `allErrorNotices` are on `OCProgramNode`; `messageText` and `position` on `OCNotice`.)
+
 On every text change of either editor:
 
 1. Parse in the selected mode. If it succeeds: hide the error, enable Match/Find/Transform.
@@ -73,7 +79,7 @@ On every text change of either editor:
 
 The **underline** uses `SpTextPresenterDecorator` (package NewTools-SpTextPresenterDecorators). Create it with `interval:`, `underline: true` and `underlineColor:`, then call `codePresenter addTextSegmentDecoration:` / `removeAllTextSegmentDecorations`.
 
-Enabling and disabling toolbar buttons: commands answer `canBeExecuted`, and the toolbar has to be refreshed after a change. Look at how the Playground or Inspector updates its toolbar; if nothing fits, rebuild it with `toolbar fillWith:`.
+Enabling and disabling toolbar buttons: commands answer `canBeExecuted`. Keep the command group in an instance variable and, after each validation, run `group allCommands do: [ :each | each updateEnableStatus ]`, as `StDebugger>>updateToolbar` does. `SpCommand>>updateEnableStatus` sets the button's `enabled:`/`visible:`.
 
 Pattern editors: today they call `withoutSyntaxHighlight`. Use `beForScripting` (or the default) so highlighting is on. Pattern syntax (backticks) may style oddly; check that it is readable.
 
@@ -103,13 +109,20 @@ Commands:
 | Order | Command | Shortcut | Does |
 |---|---|---|---|
 | 10 | Match | Cmd+Enter | `matchTab performMatching`, select Match page |
-| 20 | Find | Cmd+F ⚠ | compute occurrences in scope, select Occurrences page |
+| 20 | Find | to choose ⚠ | compute occurrences in scope, select Occurrences page |
 | 30 | Transform | Cmd+T | compute changes in scope, select Changes page |
 | 40 | Scope ▾ | – | menu button (below) |
 | 50 | Load rule ▾ | – | popover button (below) |
 | 60 | Help | – | open `StRewriterHelpBrowserPresenter` |
 
-⚠ **Shortcuts:** `SpPresenter>>bindKeyCombination:toAction:` is commented as deprecated in favor of actions. Register the same command group as **actions** on `StRewriterPresenter` (`self addActionGroup:` / `actions:`, from `SpTActionContainer`) so the shortcuts work anywhere in the window. **Cmd+F is the text editor's own find**, and the editor has focus most of the time, so it will probably win. Test it; if it does, use something else (e.g. Shift+Cmd+F). Check Cmd+T in the code editor too.
+⚠ **Shortcuts:** `SpPresenter>>bindKeyCombination:toAction:` is commented as deprecated in favor of actions. Give the window the same command group as **actions**, as `IceTipRepositoriesBrowser>>refreshCommands` does (`self window actions: rootGroup`, then the toolbar is built from that group), so the shortcuts work anywhere in the window.
+
+Free keys, checked against the editor keymaps:
+- **Cmd+F is taken:** it is Rubric's find (`RubTextEditor class>>buildShortcutsOn:`, `$f meta`), and an editor has focus most of the time.
+- **Shift+Cmd+F is taken too:** it formats code (`PharoShortcuts>>formatCodeShortcut`).
+- **Cmd+T** is not bound by Rubric. **Cmd+Enter** is what the old Match Tool used (`Character cr meta`).
+
+Find's shortcut is still to be chosen. Check the candidate against `PharoShortcuts` and the `RubTextEditor` / `RubSmalltalkEditor` keymaps.
 
 **Scope (menu button).** It isn't a plain command, so add it as an item: `toolbar addItem: (self newToolbarMenuButton …)`. `SpToolbarMenuButtonPresenter>>menu:` is deprecated (2026-03-26) → use `actions:` with an `SpActionGroup`. Items:
 
@@ -121,7 +134,7 @@ Keep one scope-selector instance in `StRewriterPresenter` so the selection persi
 **Load rule (popover button).** `self newToolbarPopoverButton label: …; icon: …; content: [ … ]`. The content block answers a new `StRewriterRulesTableSelectorPresenter`. The Morphic adapter (`SpMorphicToolbarPopoverButtonAdapter>>execute`) builds a `SpPopoverPresenter` and pops it up. `ScopesPresenter>>toolbarButtons` uses the same widget; it is a working example.
 
 - The table selector has no selection event in its API; add one, e.g. `whenRuleChosenDo:` on activation, forwarding `rulesTable whenActivatedDo:`.
-- On activation, load the rule into the rule pane and close the popover with `SpPopoverPresenter>>dismiss`. The popover is created inside the adapter, so the content has to reach it, probably through `owner`. **Test this first.**
+- On activation, load the rule into the rule pane and close the popover with `self owner dismiss`. `SpPopoverPresenter>>presenter:` sets `aPresenter owner: self`, so the content's owner is the popover.
 
 ### Match tab
 
@@ -165,9 +178,9 @@ It answers the `RBTransformationRule changes` collection.
 - **Select all** and **none**: two `SpLinkPresenter`s with `label:` and `action: [ … ]`. `action:` takes any block, not only a URL.
 - an **Apply selected (k)** `SpButtonPresenter`
 
-After applying, show "Applied k changes" with an **Undo** button that calls `ReChangeManager instance undoLastRefactoring` (it undoes the last composite, as a job).
+After applying, show "Applied k changes" with an **Undo** button that calls `ReChangeManager instance undoLastRefactoring`. `accept` goes through `performChanges:` → `performCompositeChange:`, which records one undo pointer for the whole apply, so Undo reverts exactly that apply.
 
-**Known issue to leave for phase 2.** `pickedChanges` only selects **roots** (`changesTree roots select: [ :i | selectedItems includes: i ]`), so unchecking a child does nothing. For Rewriter changes the roots are probably the per-method changes themselves, so it may not show up in phase 1. Check what `changesToDisplayIn:` answers for a Rewriter transform before you decide.
+**Root-only picking doesn't matter in phase 1.** `pickedChanges` only selects roots, but for the Rewriter the roots are already the leaf changes: `RBTransformationRule>>changes` is a `ReCompositeChange`, and `ReCompositeChange>>changesToDisplayIn:` flattens it (`flatCollect:`) down to `ReChange`s, which answer `{ self }`. So the tree is a flat list of method changes. Grouping them by class (and the cascading it then needs) is phase 2.
 
 **Remove the "1–2 minutes" confirm** in `StRewriterApplyRuleOnAllClassesCommand>>execute`: Transform only computes a preview. Replace it with progress and a **Cancel** button in the status bar, as in the mockup's "Transform running" state. This needs the computation in a background process:
 
@@ -182,17 +195,23 @@ After applying, show "Applied k changes" with an **Undo** button that calls `ReC
 - One world-menu entry: class-side `menuCommandOn:` with `<worldMenu>`, item 'Rewriter', `parent: #Browsing`. Remove the `menuCommandOn:` of the three old presenters.
 - Status bar: the Playground uses a plain presenter (`StPlaygroundPagePresenter>>initializeStatusbar`). Put a label with "`x var · `@x list · ``x recurse · `.x statement · `#x literal". The old cheat sheet listed "`" twice; "recurse into" is "``".
 - Empty states: each tab starts with a label ("Press Find (…) to search the scope"). Swap it for the content on first result, e.g. with a `SpBoxLayout` you `removeAll` / `add:`, or by keeping two presenters and changing the layout.
-- Tab counts: notebook page titles ("Occurrences (14)"). Check whether `SpNotebookPage>>title:` updates live; if not, rebuild the page.
+- Tab counts: notebook page titles ("Occurrences (14)"). `SpNotebookPage>>title:` updates live: `SpNotebookPageLabelPresenter` listens with `whenTitleChangedDo:`.
 
 ### Tests
+
+Since these docs will be deleted, the tests have to carry the design: write one per behaviour, named after it.
 
 - `StRewriterAbstractToolTest` checks class-side `descriptionText`, `icon` and `iconName`; make `StRewriterPresenter` pass it.
 - Move the Match Tool tests to the Match tab presenter.
 - New tests:
-  - Validation: a method pattern in Expression mode disables actions and offers the switch; switching enables them.
-  - Load rule: fills both editors and the mode.
-  - Find on a small class scope fills the Occurrences tree.
+  - Validation: a method pattern in Expression mode disables actions and offers the switch; switching enables them. It never switches by itself.
+  - Load rule: fills both editors and the mode, in the same window.
+  - Scope: choosing classes updates the Scope button label; Find and Transform use that scope.
+  - Match: the rewritten preview shows the rewritten test code, and is hidden when the rule has no replacement.
+  - Find on a small class scope fills the Occurrences tree (package → class → method) and the counts.
   - Transform on a small scope fills the Changes tab, without applying anything.
+  - Changes tab: Select all / none update the "Apply selected (k)" count.
+  - Cancel stops a running Find/Transform and leaves no process behind.
 - Presenters can be tested without opening (`StRewriterPresenter new`). Simulate clicks with `click` / `clickAtIndex:`, as the existing tests do. Tests that open windows must close them in `tearDown`.
 
 ### Small bugs to fix on the way
@@ -206,8 +225,8 @@ After applying, show "Applied k changes" with an **Undo** button that calls `ReC
 All in `StChangesBrowserPresenter` (Refactoring-UI), so Iceberg (`IceTipCritiquesBeforeCommitBrowser>>doAutofix`) benefits too:
 
 - Make it a first-class embeddable presenter. Today `open` is overridden to `openDialog`. Keep the dialog mode for current users, but move the Select all / none / Apply bar into it so the Rewriter's wrapper becomes thin.
-- **Cascade**: checking a class checks its methods; Apply uses the checked **leaves** (fix `pickedChanges`).
-- Group by class if the roots are flat method changes.
+- **Group by class**: the roots are flat leaf changes today (see the phase 1 Changes tab).
+- **Cascade**: checking a class checks its methods; Apply uses the checked **leaves** (fix `pickedChanges`, which only looks at roots).
 - Layout left-to-right: tree | diff. The diff should follow the **selection** (`whenSelectionChangedDo:`), not activation (`whenActivatedDo:` + `activateOnSingleClick` misses the keyboard). `SpDiffPresenter` has `showBoth` / `showOptions:`; check whether it can be side by side.
 - After Apply: "Applied k changes · Undo".
 - Tri-state parent checkbox is an Ideal item: it needs Spec work.
